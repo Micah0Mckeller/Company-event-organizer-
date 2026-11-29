@@ -6,21 +6,29 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import com.jayway.jsonpath.JsonPath;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class ApplicationTests {
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private EventRepository eventRepository;
+
+	@BeforeEach
+	void clearEvents() {
+		eventRepository.findAll().forEach(event -> eventRepository.removeById(event.id()));
+	}
 
 	/** Verifies events are listed in FIFO order and can be deleted. */
 	@Test
@@ -51,6 +59,32 @@ class ApplicationTests {
 				.andExpect(status().isNoContent());
 
 		mockMvc.perform(get("/api/events/{id}", secondId))
+				.andExpect(status().isNotFound());
+	}
+
+	/** Verifies advancing the queue removes only its head and preserves the remaining order. */
+	@Test
+	void advancingQueueRemovesFirstEventAndMovesRemainingEventsForward() throws Exception {
+		String firstId = createEvent("First event", "First description");
+		String secondId = createEvent("Second event", "Second description");
+		String thirdId = createEvent("Third event", "Third description");
+
+		mockMvc.perform(delete("/api/events/first"))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/events"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(2))
+				.andExpect(jsonPath("$[0].id").value(secondId))
+				.andExpect(jsonPath("$[1].id").value(thirdId));
+
+		mockMvc.perform(get("/api/events/{id}", firstId))
+				.andExpect(status().isNotFound());
+		mockMvc.perform(delete("/api/events/first"))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(delete("/api/events/first"))
+				.andExpect(status().isNoContent());
+		mockMvc.perform(delete("/api/events/first"))
 				.andExpect(status().isNotFound());
 	}
 
@@ -92,9 +126,6 @@ class ApplicationTests {
 
 	/** Extracts the created event ID from an HTTP response body. */
 	private String extractId(MvcResult result) throws Exception {
-		Matcher matcher = Pattern.compile("\"id\":\"([^\"]+)\"")
-				.matcher(result.getResponse().getContentAsString());
-		org.junit.jupiter.api.Assertions.assertTrue(matcher.find(), "Created event should have an id");
-		return matcher.group(1);
+		return JsonPath.read(result.getResponse().getContentAsString(), "$.id");
 	}
 }

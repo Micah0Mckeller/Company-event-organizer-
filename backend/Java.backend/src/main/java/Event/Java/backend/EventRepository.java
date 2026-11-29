@@ -9,16 +9,16 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class EventRepository {
-    private final CustomHashMap<String, EventRecord> events = new CustomHashMap<>();
+    private final EventQueue events = new EventQueue();
 
     /** Returns an immutable snapshot of the events in submission order. */
     public synchronized List<EventRecord> findAll() {
-        return List.copyOf(events.values());
+        return events.values();
     }
 
     /** Finds an event by its UUID. */
     public synchronized Optional<EventRecord> findById(String id) {
-        return Optional.ofNullable(events.get(id));
+        return events.findById(id);
     }
 
     /** Creates and appends an event from the submitted request. */
@@ -28,12 +28,17 @@ public class EventRepository {
                 request.name().trim(),
                 request.description() == null ? "" : request.description().trim(),
                 Instant.now());
-        events.put(event.id(), event);
+        events.add(event);
         return event;
     }
 
     /** Removes the event with the given ID, returning whether one was found. */
     public synchronized boolean removeById(String id) {
-        return events.remove(id) != null;
+        return events.removeById(id).isPresent();
+    }
+
+    /** Removes the first event in submission order, returning it when present. */
+    public synchronized Optional<EventRecord> removeFirst() {
+        return events.removeFirst();
     }
 }

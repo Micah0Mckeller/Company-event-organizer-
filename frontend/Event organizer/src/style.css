@@ -123,7 +123,10 @@ h1, h2, h3, p { margin-top: 0; }
 .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px; }
 .panel-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 9px; }
 .admin-search { width: 155px; height: 32px; }
-.admin-queue-note { padding: 0 15px 11px; color: var(--green); font-size: 9px; font-weight: 600; }
+.admin-queue-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 15px 10px; }
+.admin-queue-note { margin: 0; color: var(--green); font-size: 9px; font-weight: 600; }
+.advance-button { min-height: 27px; padding: 0 9px; font-size: 9px; }
+.advance-button:disabled { opacity: .5; cursor: not-allowed; }
 .admin-event-list { border-top: 1px solid #edf0ea; }
 .admin-event-row { padding: 12px 15px; border-bottom: 1px solid #edf0ea; }
 .admin-event-main { display: flex; align-items: center; gap: 11px; }
@@ -133,6 +136,8 @@ h1, h2, h3, p { margin-top: 0; }
 .admin-event-main .status-badge { margin-left: auto; }
 .queue-position { padding: 5px 8px; border-radius: 99px; color: var(--green); background: var(--soft-green); font-size: 9px; font-weight: 700; }
 .admin-event-description { margin: 7px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.admin-event-uuid { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 7px; color: var(--muted); font-size: 8px; }
+.admin-event-uuid code { overflow-wrap: anywhere; color: var(--dark-green); font-size: 8px; }
 .admin-event-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 0 0; }
 .published-note { color: var(--muted); font-size: 8px; }
 .remove-button { min-height: 27px; padding: 0 9px; font-size: 9px; }

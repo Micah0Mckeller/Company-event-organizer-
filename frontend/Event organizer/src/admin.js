@@ -47,7 +47,10 @@ app.innerHTML = `
             <input id="admin-search" type="search" placeholder="Search events">
           </label>
         </div>
-        <p class="admin-queue-note">First in, first shown</p>
+        <div class="admin-queue-controls">
+          <p class="admin-queue-note">First in, first shown</p>
+          <button id="advance-queue" class="button button-light advance-button" type="button" aria-label="Remove the first event and advance the queue">Increment queue</button>
+        </div>
         <div id="events-list" class="admin-event-list" aria-live="polite"></div>
         <div class="panel-footer"><span id="event-total">Showing 0 events</span><span>Events appear on the public page in queue order.</span></div>
       </section>
@@ -63,6 +66,7 @@ const eventsList = document.querySelector('#events-list')
 const eventSummary = document.querySelector('#event-summary')
 const eventTotal = document.querySelector('#event-total')
 const searchInput = document.querySelector('#admin-search')
+const advanceButton = document.querySelector('#advance-queue')
 let events = []
 
 /** Displays a form status message and applies error styling when needed. */
@@ -80,6 +84,7 @@ function renderAdminEvents() {
 
   eventSummary.textContent = `${events.length} ${events.length === 1 ? 'event' : 'events'} in queue`
   eventTotal.textContent = `Showing ${filteredEvents.length} ${filteredEvents.length === 1 ? 'event' : 'events'}`
+  advanceButton.disabled = events.length === 0
 
   if (!filteredEvents.length) {
     eventsList.innerHTML = `<div class="admin-empty"><span aria-hidden="true">✳</span><p>${events.length ? 'No events match your search.' : 'No events have been added yet.'}</p><p>${events.length ? 'Try another search.' : 'Use the form to plan the first one.'}</p></div>`
@@ -97,9 +102,10 @@ function renderAdminEvents() {
           <span class="queue-position">#${events.indexOf(event) + 1}</span>
         </div>
         ${event.description ? `<p class="admin-event-description">${escapeHtml(event.description)}</p>` : ''}
+        <div class="admin-event-uuid"><span>UUID</span><code>${escapeHtml(event.id)}</code></div>
         <div class="admin-event-actions">
           <span class="published-note"><span aria-hidden="true">◎</span> Visible on the public page</span>
-          ${event.id ? `<button class="button button-light remove-button" type="button" data-event-id="${escapeHtml(event.id)}">Remove</button>` : ''}
+          ${event.id ? `<button class="button button-light remove-button" type="button" data-event-id="${escapeHtml(event.id)}" aria-label="Remove event ${escapeHtml(event.id)} by UUID">Remove</button>` : ''}
         </div>
       </article>
     `
@@ -108,6 +114,26 @@ function renderAdminEvents() {
 
 // Keep the event list filtered as the administrator types.
 searchInput.addEventListener('input', renderAdminEvents)
+
+// Removes the first event, advancing all remaining events by one position.
+advanceButton.addEventListener('click', async () => {
+  advanceButton.disabled = true
+  setMessage('')
+  try {
+    const response = await fetch(`${API_URL}/first`, { method: 'DELETE' })
+    if (!response.ok) {
+      throw new Error(response.status === 404
+        ? 'There are no events to advance.'
+        : `Server returned ${response.status}`)
+    }
+    await refreshEvents()
+    setMessage('First event removed; the remaining events moved forward.')
+  } catch (error) {
+    advanceButton.disabled = events.length === 0
+    setMessage(`Could not advance the queue. ${error.message}`, true)
+    console.error('Could not advance event queue:', error)
+  }
+})
 
 // Submits a new event to the backend and refreshes the list on success.
 form.addEventListener('submit', async (event) => {

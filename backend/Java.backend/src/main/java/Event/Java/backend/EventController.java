@@ -58,4 +58,14 @@ public class EventController {
 
         return ResponseEntity.noContent().build();
     }
+
+    /** Removes the first event in the queue, or returns not found when it is empty. */
+    @DeleteMapping("/first")
+    public ResponseEntity<Void> removeFirstEvent() {
+        if (eventRepository.removeFirst().isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
 }
