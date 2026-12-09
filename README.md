@@ -48,16 +48,26 @@ The frontend calls `http://localhost:8080/api/events` by default. Set
 
 Events are held in an in-memory doubly linked FIFO queue, with a UUID hashmap
 for direct lookup and removal. Listings retain submission order; the queue is
-cleared when the backend restarts. The legacy `Event.java` source is excluded
-from compilation; event API objects use `EventRecord` instead.
+cleared when the backend restarts. Event API objects use `EventRecord`.
 
 ## Tests
 
-Run the automated backend JUnit tests with:
+From the repository root, run all backend JUnit tests with:
 
 ```powershell
-cd backend/Java.backend
-.\gradlew.bat test
+.\backend\Java.backend\gradlew.bat -p .\backend\Java.backend test
+```
+
+Run only the event API tests, including the 100/500/1,000-event timing test:
+
+```powershell
+.\backend\Java.backend\gradlew.bat -p .\backend\Java.backend test --tests "*ApplicationTests"
+```
+
+Run only the event API performance test:
+
+```powershell
+.\backend\Java.backend\gradlew.bat -p .\backend\Java.backend test --tests "*eventApiPerformanceAtIncreasingEventCounts"
 ```
 
 Build the frontend with:

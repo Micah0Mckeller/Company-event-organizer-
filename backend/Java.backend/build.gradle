@@ -13,14 +13,6 @@ java {
 	}
 }
 
-sourceSets {
-	main {
-		java {
-			exclude 'Event/Java/backend/Event.java'
-		}
-	}
-}
-
 repositories {
 	mavenCentral()
 }
@@ -35,4 +27,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	testLogging {
+		showStandardStreams = true
+	}
 }
